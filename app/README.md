@@ -13,3 +13,10 @@
 - Base directory: `app`. משתני סביבה: `APP_TOKEN`, `BRIDGE_TOKEN`.
 - הפונקציה ב-`netlify/functions/api.mjs` מחליפה את `server.js` (שנשאר להרצה מקומית).
 - מגבלה: גוף בקשה עד כ-6MB, כלומר קבצים קטנים עד כ-4MB לכל שליחה.
+
+## תזמון הגשר (פעמיים ביום)
+הגשר רץ פעם אחת ויוצא: `node bridge/bridge.js --once`. מתזמנים במחשב, למשל ב-crontab (Mac/Linux), ב-8:00 וב-18:00:
+
+    0 8,18 * * * SERVER_URL=https://האתר-שלך.netlify.app BRIDGE_TOKEN=... /usr/bin/node /נתיב/app/bridge/bridge.js --once
+
+אפשר גם להריץ ידנית בכל רגע. הודעות שנשלחו בין הריצות יחכו עם הסימון "ממתין להעברה".

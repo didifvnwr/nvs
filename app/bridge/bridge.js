@@ -19,4 +19,7 @@ async function once(){
   else console.log('נכשל, יישאר ממתין:',it.id);
  }
 }
-setInterval(()=>once().catch(e=>console.log('שגיאה:',e.message)),5000);once().catch(()=>{});
+// --once: ריצה אחת ויציאה (לתזמון פעמיים ביום). בלי הדגל: בדיקה כל POLL_MIN דקות (ברירת מחדל 720 = 12 שעות).
+const run=()=>once().catch(e=>console.log('שגיאה:',e.message));
+if(process.argv.includes('--once'))run().then(()=>process.exit(0));
+else{run();setInterval(run,(+process.env.POLL_MIN||720)*60000)}
