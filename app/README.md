@@ -8,3 +8,8 @@
 2. במחשב של המנהל: `SERVER_URL=https://הכתובת BRIDGE_TOKEN=סיסמה2 node bridge/bridge.js`
    (ברירת מחדל מריץ `claude -p "<הנחיה>"`; אפשר לשנות עם MANAGER_CMD / MANAGER_ARGS)
 3. בטלפון/דפדפן: פותחים את הכתובת ובוחרים "הוסף למסך הבית".
+
+## פריסה בנטליפיי
+- Base directory: `app`. משתני סביבה: `APP_TOKEN`, `BRIDGE_TOKEN`.
+- הפונקציה ב-`netlify/functions/api.mjs` מחליפה את `server.js` (שנשאר להרצה מקומית).
+- מגבלה: גוף בקשה עד כ-6MB, כלומר קבצים קטנים עד כ-4MB לכל שליחה.
