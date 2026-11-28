@@ -1,0 +1,44 @@
+<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>מנהל השיחות</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg">
+<meta name="theme-color" content="#b8955a"><meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{--bg:#faf8f4;--card:#fff;--b:#e8e3db;--t:#1c1c1c;--m:#78746e;--g:#b8955a;--ok:#2e7d32;--wait:#b26a00}
+@media(prefers-color-scheme:dark){:root{--bg:#161616;--card:#222;--b:#333;--t:#f0eee9;--m:#a09a90}}
+*{box-sizing:border-box;margin:0}body{font-family:system-ui,'Heebo',sans-serif;background:var(--bg);color:var(--t);height:100dvh;display:flex}
+aside{width:300px;border-inline-end:1px solid var(--b);display:flex;flex-direction:column;background:var(--card)}
+aside h2{padding:16px;font-size:16px;border-bottom:1px solid var(--b)}#list{overflow:auto;flex:1}
+.it{padding:12px 16px;border-bottom:1px solid var(--b);font-size:14px}.it p{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag{font-size:12px;margin-top:4px;display:inline-block}.saved{color:var(--wait)}.delivered{color:var(--ok);font-weight:600}
+main{flex:1;display:flex;flex-direction:column;min-width:0}#chat{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:min(560px,85%);background:var(--card);border:1px solid var(--b);border-radius:16px;padding:10px 14px;align-self:flex-start;white-space:pre-wrap}
+.msg small{display:block;margin-top:6px;color:var(--m)}
+form{display:flex;gap:8px;padding:10px;border-top:1px solid var(--b);background:var(--card);flex-wrap:wrap;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+textarea{flex:1;min-width:200px;border:1px solid var(--b);border-radius:12px;padding:10px;font:inherit;background:var(--bg);color:var(--t);resize:none;height:48px}
+select,button,label.f{border:1px solid var(--b);border-radius:12px;padding:0 14px;font:inherit;background:var(--bg);color:var(--t);height:48px;display:flex;align-items:center;cursor:pointer}
+button.s{background:var(--g);color:#fff;border:0}#fl{width:100%;font-size:12px;color:var(--m)}
+@media(max-width:700px){aside{display:none}}
+</style></head><body>
+<aside><h2>רשימת שיחות</h2><div id="list"></div></aside>
+<main><div id="chat"></div>
+<form id="f"><div id="fl"></div>
+<textarea id="t" placeholder="כתוב הנחיה למנהל..."></textarea>
+<select id="k"><option>ביצוע</option><option>תיאום</option><option>סנכרון ביומן</option></select>
+<label class="f">📎<input id="up" type="file" multiple hidden></label>
+<button class="s">שלח</button></form></main>
+<script>
+let TOKEN=localStorage.tok||(localStorage.tok=prompt('קוד גישה'));
+const api=(p,o={})=>fetch('/api/'+p,{...o,headers:{'x-token':TOKEN,'content-type':'application/json'}}).then(r=>{if(r.status==401){localStorage.removeItem('tok');location.reload()}return r.json()});
+const $=id=>document.getElementById(id);let files=[];
+const st=i=>i.status==='delivered'?'<span class="tag delivered">✔ הועבר למנהל</span>':'<span class="tag saved">⏳ נשמר – ממתין להעברה</span>';
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+async function load(){const a=await api('items');if(!Array.isArray(a))return;
+ $('list').innerHTML=a.map(i=>`<div class="it"><p>${esc(i.text||'(קבצים)')}</p>${st(i)}</div>`).join('');
+ $('chat').innerHTML=[...a].reverse().map(i=>`<div class="msg"><b>${esc(i.kind)}</b>\n${esc(i.text)}${i.files.length?'\n📎 '+i.files.map(f=>esc(f.name)).join(', '):''}<small>${new Date(i.created).toLocaleString('he-IL')} · ${st(i)}</small></div>`).join('');
+ $('chat').scrollTop=1e9}
+$('up').onchange=async e=>{for(const f of e.target.files){const b64=await new Promise(r=>{const x=new FileReader;x.onload=()=>r(x.result.split(',')[1]);x.readAsDataURL(f)});files.push({name:f.name,b64})}$('fl').textContent=files.map(f=>f.name).join(' · ');e.target.value=''};
+$('f').onsubmit=async e=>{e.preventDefault();const text=$('t').value.trim();if(!text&&!files.length)return;
+ await api('items',{method:'POST',body:JSON.stringify({text,kind:$('k').value,files})});$('t').value='';files=[];$('fl').textContent='';load()};
+load();setInterval(load,4000);
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
