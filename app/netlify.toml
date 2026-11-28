@@ -1,3 +1,7 @@
 [build]
+  ignore = "git log -1 --pretty=%B | grep -q '\\[deploy\\]' && exit 1 || exit 0"
   publish = "public"
   functions = "netlify/functions"
+
+# פריסה רק כשהודעת ה-commit האחרונה כוללת [deploy]. אחרת נטליפיי מדלגת על הבנייה ולא מחייבת.
+# (exit 0 = דלג, exit 1 = בנה)
