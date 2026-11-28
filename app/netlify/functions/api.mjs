@@ -1,5 +1,6 @@
 import {getStore} from '@netlify/blobs';
 const J=(o,c=200)=>new Response(JSON.stringify(o),{status:c,headers:{'content-type':'application/json; charset=utf-8'}});
+const clean=n=>{let b=String(n||'').replace(/\\/g,'/').split('/').pop().replace(/[\x00-\x1f]/g,'_').trim();return(!b||b==='.'||b==='..')?'file':b.slice(0,120)};
 const pub=i=>({...i,files:i.files.map(f=>({id:f.id,name:f.name,size:f.size}))});
 export default async(req)=>{
  const APP=Netlify.env.get('APP_TOKEN'),BR=Netlify.env.get('BRIDGE_TOKEN');
@@ -12,7 +13,7 @@ export default async(req)=>{
  if(p==='items'&&req.method==='GET'&&app)return J((await items()).map(pub));
  if(p==='items'&&req.method==='POST'&&app){
   const b=await req.json();const files=[];
-  for(const f of b.files||[]){const id=crypto.randomUUID();const buf=Buffer.from(f.b64,'base64');await fs.set(id,buf);files.push({id,name:String(f.name).split(/[\\/]/).pop(),size:buf.length})}
+  for(const f of b.files||[]){const id=crypto.randomUUID();const buf=Buffer.from(f.b64,'base64');await fs.set(id,buf);files.push({id,name:clean(f.name),size:buf.length})}
   const text=String(b.text||'').slice(0,20000);
   if(!text&&!files.length)return J({error:'empty'},400);
   const it={id:crypto.randomUUID(),text,kind:b.kind||'ביצוע',files,created:Date.now(),status:'saved',deliveredAt:null};
