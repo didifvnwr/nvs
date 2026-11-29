@@ -11,6 +11,7 @@ const send=(res,code,obj)=>{res.writeHead(code,{'content-type':'application/json
 const body=req=>new Promise((ok,no)=>{let b=[],n=0;req.on('data',c=>{n+=c.length;if(n>60e6){no(new Error('big'));req.destroy()}else b.push(c)});req.on('end',()=>{try{ok(JSON.parse(Buffer.concat(b)||'{}'))}catch(e){no(e)}})});
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript','.json':'application/json','.svg':'image/svg+xml','.png':'image/png'};
 const clean=n=>{let b=String(n||'').replace(/\\/g,'/').split('/').pop().replace(/[\x00-\x1f]/g,'_').trim();return(!b||b==='.'||b==='..')?'file':b.slice(0,120)};
+const meta=b=>{const K=['ביצוע','תיאום','סנכרון ביומן'],T=['computer','cloud','both'];const c=b.calendar||{};const s=(v,n)=>String(v||'').slice(0,n);return{kind:K.includes(b.kind)?b.kind:'ביצוע',target:T.includes(b.target)?b.target:'computer',calendar:(c.title||c.date)?{title:s(c.title,200),date:s(c.date,10),time:s(c.time,5),mins:Math.min(+c.mins||60,1440)}:null}};
 const pub=i=>({...i,files:i.files.map(f=>({id:f.id,name:f.name,size:f.size}))});
 http.createServer(async(req,res)=>{
  try{
@@ -22,7 +23,7 @@ http.createServer(async(req,res)=>{
    if(p==='/api/items'&&req.method==='POST'&&app){
     const b=await body(req);const id=crypto.randomUUID();const files=[];
     for(const f of b.files||[]){const fid=crypto.randomUUID();fs.writeFileSync(path.join(UP,fid),Buffer.from(f.b64,'base64'));files.push({id:fid,name:clean(f.name),size:fs.statSync(path.join(UP,fid)).size})}
-    const it={id,text:String(b.text||'').slice(0,20000),kind:b.kind||'ביצוע',files,created:Date.now(),status:'saved',deliveredAt:null};
+    const it={id,text:String(b.text||'').slice(0,20000),...meta(b),files,created:Date.now(),status:'saved',deliveredAt:null};
     if(!it.text&&!files.length)return send(res,400,{error:'empty'});
     items.unshift(it);save();return send(res,200,pub(it));
    }
